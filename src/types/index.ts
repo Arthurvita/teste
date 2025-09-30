@@ -7,9 +7,10 @@ export interface User {
 
 export interface Condominio {
   id: string;
+  cnpj: string;
   nome: string;
   endereco: string;
-  responsavel: string;
+  numeroUnidades: number;
   telefone: string;
   email: string;
   createdAt: string;
@@ -24,10 +25,12 @@ export interface Task {
   condominioId: string;
   titulo: string;
   descricao: string;
+  responsavelId: string;
   status: TaskStatus;
   frequencia: TaskFrequency;
   dataInicio: string;
-  dataVencimento: string;
+  vencimentoLegal: string;
+  vencimentoInterno: string;
   diasPersonalizados?: number;
   completedAt?: string;
   createdAt: string;

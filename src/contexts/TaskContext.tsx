@@ -95,7 +95,7 @@ export const TaskProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const getOverdueTasks = () => {
     const now = new Date();
     return tasks.filter(t => 
-      t.status !== 'concluida' && new Date(t.dataVencimento) < now
+      t.status !== 'concluida' && new Date(t.vencimentoInterno) < now
     );
   };
 

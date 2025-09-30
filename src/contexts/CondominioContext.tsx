@@ -6,7 +6,7 @@ import { toast } from '@/hooks/use-toast';
 interface CondominioContextData {
   condominios: Condominio[];
   addCondominio: (condominio: Omit<Condominio, 'id' | 'createdAt' | 'updatedAt'>) => void;
-  updateCondominio: (id: string, condominio: Partial<Condominio>) => void;
+  updateCondominio: (id: string, condominio: Partial<Omit<Condominio, 'id' | 'createdAt'>>) => void;
   deleteCondominio: (id: string) => void;
   getCondominioById: (id: string) => Condominio | undefined;
 }
@@ -39,7 +39,7 @@ export const CondominioProvider: React.FC<{ children: React.ReactNode }> = ({ ch
     });
   };
 
-  const updateCondominio = (id: string, condominioData: Partial<Condominio>) => {
+  const updateCondominio = (id: string, condominioData: Partial<Omit<Condominio, 'id' | 'createdAt'>>) => {
     const updated = condominios.map(c =>
       c.id === id ? { ...c, ...condominioData, updatedAt: new Date().toISOString() } : c
     );

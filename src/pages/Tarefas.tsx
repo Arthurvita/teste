@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { Plus, ListTodo, Pencil, Trash2, Copy, Filter } from 'lucide-react';
+import TaskCalendar from '@/components/TaskCalendar';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,25 +12,35 @@ import { Badge } from '@/components/ui/badge';
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from '@/components/ui/alert-dialog';
 import { useTasks } from '@/contexts/TaskContext';
 import { useCondominios } from '@/contexts/CondominioContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { Task, TaskStatus, TaskFrequency } from '@/types';
 import { formatDate, isOverdue } from '@/utils/dateUtils';
 
 const Tarefas = () => {
   const { tasks, addTask, updateTask, deleteTask, duplicateTask } = useTasks();
   const { condominios, getCondominioById } = useCondominios();
+  const { user } = useAuth();
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const [editingTask, setEditingTask] = useState<Task | null>(null);
   const [filterCondominio, setFilterCondominio] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   
+  // Get all users from localStorage
+  const allUsers = useMemo(() => {
+    const users = JSON.parse(localStorage.getItem('condomanager_users') || '[]');
+    return users.map((u: any) => ({ id: u.id, name: u.name }));
+  }, []);
+  
   const [formData, setFormData] = useState({
     condominioId: '',
     titulo: '',
     descricao: '',
+    responsavelId: user?.id || '',
     status: 'pendente' as TaskStatus,
     frequencia: 'semanal' as TaskFrequency,
     dataInicio: new Date().toISOString().split('T')[0],
-    dataVencimento: new Date().toISOString().split('T')[0],
+    vencimentoLegal: new Date().toISOString().split('T')[0],
+    vencimentoInterno: new Date().toISOString().split('T')[0],
     diasPersonalizados: 7,
   });
 
@@ -56,10 +67,12 @@ const Tarefas = () => {
       condominioId: '',
       titulo: '',
       descricao: '',
+      responsavelId: user?.id || '',
       status: 'pendente',
       frequencia: 'semanal',
       dataInicio: new Date().toISOString().split('T')[0],
-      dataVencimento: new Date().toISOString().split('T')[0],
+      vencimentoLegal: new Date().toISOString().split('T')[0],
+      vencimentoInterno: new Date().toISOString().split('T')[0],
       diasPersonalizados: 7,
     });
     setEditingTask(null);
@@ -72,10 +85,12 @@ const Tarefas = () => {
       condominioId: task.condominioId,
       titulo: task.titulo,
       descricao: task.descricao,
+      responsavelId: task.responsavelId,
       status: task.status,
       frequencia: task.frequencia,
       dataInicio: task.dataInicio.split('T')[0],
-      dataVencimento: task.dataVencimento.split('T')[0],
+      vencimentoLegal: task.vencimentoLegal.split('T')[0],
+      vencimentoInterno: task.vencimentoInterno.split('T')[0],
       diasPersonalizados: task.diasPersonalizados || 7,
     });
     setIsDialogOpen(true);
@@ -108,8 +123,15 @@ const Tarefas = () => {
     return labels[freq];
   };
 
+  const getResponsavelName = (responsavelId: string) => {
+    const user = allUsers.find((u: any) => u.id === responsavelId);
+    return user?.name || 'Não atribuído';
+  };
+
   return (
     <div className="space-y-8">
+      <TaskCalendar tasks={tasks} onTaskClick={handleEdit} />
+      
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold">Tarefas</h1>
@@ -153,6 +175,24 @@ const Tarefas = () => {
                   onChange={(e) => setFormData({ ...formData, titulo: e.target.value })}
                   required
                 />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="responsavel">Responsável *</Label>
+                <Select
+                  value={formData.responsavelId}
+                  onValueChange={(value) => setFormData({ ...formData, responsavelId: value })}
+                  required
+                >
+                  <SelectTrigger>
+                    <SelectValue placeholder="Selecione um responsável" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {allUsers.map((u: any) => (
+                      <SelectItem key={u.id} value={u.id}>{u.name}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-2">
@@ -215,7 +255,7 @@ const Tarefas = () => {
                 </div>
               )}
 
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="dataInicio">Data de Início</Label>
                   <Input
@@ -227,12 +267,24 @@ const Tarefas = () => {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="dataVencimento">Data de Vencimento</Label>
+                  <Label htmlFor="vencimentoLegal">Vencimento Legal *</Label>
                   <Input
-                    id="dataVencimento"
+                    id="vencimentoLegal"
                     type="date"
-                    value={formData.dataVencimento}
-                    onChange={(e) => setFormData({ ...formData, dataVencimento: e.target.value })}
+                    value={formData.vencimentoLegal}
+                    onChange={(e) => setFormData({ ...formData, vencimentoLegal: e.target.value })}
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="vencimentoInterno">Vencimento Interno *</Label>
+                  <Input
+                    id="vencimentoInterno"
+                    type="date"
+                    value={formData.vencimentoInterno}
+                    onChange={(e) => setFormData({ ...formData, vencimentoInterno: e.target.value })}
+                    required
                   />
                 </div>
               </div>
@@ -291,7 +343,7 @@ const Tarefas = () => {
         <div className="space-y-4">
           {filteredTasks.map((task) => {
             const condominio = getCondominioById(task.condominioId);
-            const overdue = task.status !== 'concluida' && isOverdue(task.dataVencimento);
+            const overdue = task.status !== 'concluida' && isOverdue(task.vencimentoInterno);
 
             return (
               <Card key={task.id} className={overdue ? 'border-destructive' : ''}>
@@ -336,6 +388,9 @@ const Tarefas = () => {
                   {task.descricao && (
                     <p className="text-sm text-muted-foreground">{task.descricao}</p>
                   )}
+                  <div className="text-sm mb-2">
+                    <strong>Responsável:</strong> {getResponsavelName(task.responsavelId)}
+                  </div>
                   <div className="flex flex-wrap gap-2">
                     <Badge variant={getStatusBadgeVariant(task.status)}>
                       {getStatusLabel(task.status)}
@@ -343,9 +398,10 @@ const Tarefas = () => {
                     <Badge variant="outline">{getFrequenciaLabel(task.frequencia)}</Badge>
                     {overdue && <Badge variant="destructive">Atrasada</Badge>}
                   </div>
-                  <div className="flex gap-4 text-sm text-muted-foreground">
+                  <div className="flex flex-col gap-1 text-sm text-muted-foreground mt-2">
                     <span>Início: {formatDate(task.dataInicio)}</span>
-                    <span>Vencimento: {formatDate(task.dataVencimento)}</span>
+                    <span>Vencimento Legal: {formatDate(task.vencimentoLegal)}</span>
+                    <span>Vencimento Interno: {formatDate(task.vencimentoInterno)}</span>
                   </div>
                 </CardContent>
               </Card>
